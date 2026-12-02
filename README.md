@@ -1,51 +1,10 @@
 # Multi-Model SDR Outreach Agent
 
-A focused agentic AI mini project that explores how multiple LLMs can work together inside an automated sales outreach workflow.
+A Gradio prototype for comparing three sales email drafts, choosing one and editing it before sending. The part I wanted to test was orchestration: multiple model outputs, a separate selection step and a human decision before any email is sent.
 
-## Why I Built This
+## Try it without an API key or email account
 
-ChatGPT or Gemini can already write a sales email from a prompt. The point of this project was not just email generation, but to explore what happens around the generation itself:
-
-- multiple AI agents creating different outreach approaches
-- Gemini and Groq working in the same application
-- a manager agent comparing the drafts
-- human review before the final action
-- sending the selected email through Gmail
-
-The goal was to understand how LLMs can become part of a structured software workflow instead of being used only as standalone chatbots.
-
-## Why Not Just Use ChatGPT?
-
-If I only wanted one email, using ChatGPT directly would be simpler. This project explores orchestration:
-
-```text
-Prospect brief
-      ↓
-Multiple SDR agents
-      ↓
-Manager agent evaluates drafts
-      ↓
-Best draft selected
-      ↓
-Human review
-      ↓
-Email delivery
-```
-
-The interesting part is that the software handles the workflow instead of the user manually generating, comparing, copying, and sending everything.
-
-## Tech Stack
-
-- Python
-- OpenAI Agents SDK
-- Gemini 3.5 Flash-Lite
-- Groq / GPT-OSS
-- Gradio
-- Gmail SMTP
-- pytest
-- uv
-
-## Run
+Install [uv](https://docs.astral.sh/uv/) and use Python 3.12 or 3.13. From the repository root:
 
 ```bash
 uv sync
@@ -53,31 +12,28 @@ uv run pytest
 uv run python app.py
 ```
 
-Create a `.env` file from `.env.example` before using live models or email delivery.
+Use a fictional prospect, generate drafts and edit the selected draft. By default, `DEMO_MODE=true` and `ALLOW_EMAIL_SEND=false`: generation uses local templates and sending is a dry run. No `.env` is required for that walkthrough.
 
-## Future Scope
+## What happens behind the UI
 
-This can later be expanded with bulk prospect imports, CRM integration, approval queues, follow-up agents, campaign tracking, and analytics.
+| Stage | Demo | Live |
+| --- | --- | --- |
+| Draft | Three template-based approaches | Professional and Creative run on Gemini; Consultative runs on Groq. |
+| Select | The Consultative draft is selected | A Groq manager selects a candidate. Unrecognized selections fall back to the first draft. |
+| Review | Inspect and edit the selected text | Same manual review before the separate send action. |
+| Deliver | Dry run by default | SMTP only when explicitly enabled and configured. |
 
-## Demo mode and live mode
+## Optional live setup
 
-This is a **multi-model text workflow**, not a multimodal image/audio application.
+Copy [`.env.example`](.env.example) to `.env`. Set `DEMO_MODE=false` with both `GEMINI_API_KEY` and `GROQ_API_KEY`; model IDs are configurable. Leave `ALLOW_EMAIL_SEND=false` to check live generation without sending mail. Live delivery can send a real message and requires `ALLOW_EMAIL_SEND=true`, `SMTP_USER`, and `SMTP_PASSWORD`. Use an address you control for any delivery test, and never commit credentials.
 
-| Mode | Behavior |
-| --- | --- |
-| Demo (default) | Builds three predefined email templates without API requests and always selects the consultative draft. |
-| Live | Runs three writing agents concurrently: Professional and Creative use Gemini; Consultative uses Groq. A Groq manager selects a candidate. |
-| Delivery (disabled by default) | A separate UI action sends the edited draft through SMTP only when sending is enabled and credentials are configured. |
+## Code and verification
 
-The implementation is in [src/pipeline.py](src/pipeline.py), configuration in [src/settings.py](src/settings.py), and delivery in [src/email_sender.py](src/email_sender.py). If the manager's selection is not recognized, the pipeline falls back to the first draft; selection is not a measured quality guarantee.
+- [app.py](app.py): Gradio prospect form, side-by-side draft review and manual send action.
+- [src/pipeline.py](src/pipeline.py): parallel live generation, draft selection and the deterministic demo path.
+- [src/settings.py](src/settings.py), [src/email_sender.py](src/email_sender.py): provider setup and SMTP gating.
+- [tests/test_pipeline.py](tests/test_pipeline.py): candidate output, demo labeling, dry-run behavior and rejection of missing live credentials.
 
-### Configuration and verification
+This is a text-only proof of concept, not a campaign platform. Offline tests do not establish live model access, SMTP delivery or better reply rates.
 
-Copy `.env.example` to `.env`. Keep `DEMO_MODE=true` and `ALLOW_EMAIL_SEND=false` for the initial walkthrough. Enter a fictional prospect, generate drafts, inspect their Demo labels and edit the selected draft.
-
-For live generation, set `DEMO_MODE=false` and configure both `GEMINI_API_KEY` and `GROQ_API_KEY`. Model names are configurable through `GEMINI_MODEL` and `GROQ_MODEL`; access must be verified with the provider. Keep sending disabled while checking generation.
-
-Delivery requires `ALLOW_EMAIL_SEND=true`, `SMTP_USER` and `SMTP_PASSWORD`; `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` control the destination server and sender configuration. Enabling delivery can send real email. Use an address you control for an explicit delivery test.
-
-The current tests cover demo output, dry-run behavior and missing live credentials. They do not prove successful live generation, email delivery or improved response rates. Record those results separately with the commit, configuration (without secrets), date and observed outcome.
-
+See [LICENSE](LICENSE) for rights and reuse terms.
